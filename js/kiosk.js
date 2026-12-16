@@ -107,6 +107,71 @@ function toast(msg) {
   setTimeout(() => t.remove(), 2600);
 }
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const ease = k => 1 - Math.pow(1 - k, 3);
+
+// Count numbers up: <b data-count="1258" data-from="1240" data-prefix="+">
+function countUp(root) {
+  root.querySelectorAll('[data-count]').forEach(el => {
+    const to = +el.dataset.count, from = +(el.dataset.from || 0), pre = el.dataset.prefix || '';
+    const ms = +(el.dataset.ms || 900), delay = +(el.dataset.delay || 250);
+    if (calm.matches || to === from) { el.textContent = pre + fmt(to); return; }
+    el.textContent = pre + fmt(from);
+    later(() => {
+      const t0 = performance.now();
+      const step = now => {
+        if (!el.isConnected) return;
+        const k = Math.min(1, (now - t0) / ms);
+        el.textContent = pre + fmt(from + (to - from) * ease(k));
+        if (k < 1) requestAnimationFrame(step);
+        else { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+      };
+      requestAnimationFrame(step);
+    }, delay);
+  });
+}
+
+// A burst of little paper scraps from the middle of an element
+function confetti(from, n = 26) {
+  if (calm.matches || !from) return;
+  const screen = $('#screen');
+  const sr = screen.getBoundingClientRect(), fr = from.getBoundingClientRect();
+  const k = screen.offsetWidth / sr.width;                 // undo the device scale
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  box.style.left = ((fr.left + fr.width / 2 - sr.left) * k) + 'px';
+  box.style.top = ((fr.top + fr.height / 3 - sr.top) * k) + 'px';
+  const cols = ['#E0AE2E', '#2F6844', '#CFE6E3', '#A8432B', '#FBF7EE', '#0F3A46', '#E0AE2E'];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i');
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 170;
+    s.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d * .8 + 90}px;--r:${(Math.random() * 720 - 360) | 0}deg;` +
+      `background:${cols[i % cols.length]};width:${8 + Math.random() * 10}px;height:${10 + Math.random() * 12}px;animation-delay:${Math.random() * .12}s`;
+    box.appendChild(s);
+  }
+  screen.appendChild(box);
+  setTimeout(() => box.remove(), 1900);
+}
+
+// Filament-spool ring that fills toward the next print
+function ring(value, from, label) {
+  const f = v => Math.max(0, Math.min(1, v / PRINT_COST)).toFixed(3);
+  const full = value >= PRINT_COST;
+  return `<div class="ring ${full ? 'full' : ''}" style="--from:${f(from)};--to:${f(value)}">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="disc" cx="100" cy="100" r="96"/>
+      <circle class="trk" cx="100" cy="100" r="78"/>
+      <circle class="lines" cx="100" cy="100" r="90"/>
+      <circle class="arc" cx="100" cy="100" r="78" pathLength="100"/>
+      <circle class="hole" cx="100" cy="100" r="64"/>
+    </svg>
+    <div class="mid"><b data-count="${value}" data-from="${from}" data-delay="300">${fmt(from)}</b><span>${label || (full ? 'points · enough to print' : `of ${fmt(PRINT_COST)} for a print`)}</span></div>
+    ${full ? '<span class="badge">Can print!</span>' : ''}
+  </div>`;
+}
+
+const FISH = n => `<img class="fish swim ${n || ''}" src="assets/img/fish-clear.webp" alt="">`;
+
 /* -------------------------------------------------------------- drawings */
 const INK = '#2A2620';
 const UL = `<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C40 3 88 12 128 6s56-1 69 3" stroke="#E0AE2E" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
@@ -173,9 +238,10 @@ V.attract = () => ({
   <h1 class="h1">Got an empty <span class="u">bottle?${UL}</span></h1>
   <p class="lead">Drop it in. This kiosk turns it into 3D-printer filament on the spot, and you get points for it.</p>
   <div class="hero">
-    ${bottleSVG({ cls: 'bottle' })}
-    <div class="note torn n1 tr"><span class="tape"></span><div class="big">1 g = 1 pt</div><p class="small">Every gram of PET you drop is one point.</p></div>
-    <div class="note green torn n2 tl"><div class="big" style="font-size:56px;white-space:nowrap">1,000 pts</div><p class="small">unlocks a 3D print made from your own bottles.</p></div>
+    <figure class="collage"><span class="tape"></span><img src="assets/img/collage.webp" alt="Paper collage: a green PET bottle with a plant growing out of it"></figure>
+    <div class="note n1 tr"><span class="tape"></span><div class="big">1 g = 1 pt</div><p class="small">Every gram of PET you drop is one point.</p></div>
+    <div class="note green n2 tl"><div class="big">1,000 pts</div><p class="small">unlocks a 3D print made from your own bottles.</p></div>
+    ${FISH()}
   </div>
   <div class="btns">
     <button class="btn" data-go="pair">${ICON.qr}<span class="col">Use my points QR<small>Save points, or print with them</small></span></button>
@@ -206,7 +272,7 @@ V.pair = () => ({
   <h2 class="h2">Hold your QR under the reader</h2>
   <p class="lead">Open your points QR on your phone and hold it under the small glass window at the bottom right.</p>
   <div class="pair-art"><div class="phone"><div class="qrbox qr" id="phoneQR"></div><p>My points QR</p></div>${ICON.down}</div>
-  <p class="small" style="text-align:center;margin-top:84px">Looking for a QR…</p>
+  <div class="looking"><i></i><i></i><i></i><span class="small" style="margin-left:6px">Looking for a QR</span></div>
   <div class="btns two"><button class="btn paper slim" data-go="attract">Back</button><button class="btn paper slim" data-act="guest">Go as guest</button></div>`,
   after() {
     makeQR($('#phoneQR'), `PlastiCraft points QR (sample account ${SAMPLE_USER.id})`);
@@ -221,9 +287,15 @@ V.hello = () => {
     foot: true, html: `
     <p class="eyebrow">Signed in · ${S.user.id}</p>
     <h2 class="h2">Hi! What would you like to do?</h2>
-    <div class="note green torn win tr" style="margin-top:22px"><span class="tape y"></span><div class="big" style="font-size:110px">${fmt(p)}</div><p class="h3" style="color:var(--cream)">points</p><p class="small">from ${plural(S.user.bottles, 'bottle')} since your last print</p></div>
-    <div class="goal"><div class="row"><span>Next print</span><b>${can ? 'You have enough to print!' : `${fmt(PRINT_COST - p)} points to go`}</b></div>
-    <div class="bar"><b style="width:${Math.min(100, p / PRINT_COST * 100)}%"></b></div></div>
+    <div class="acct">
+      ${ring(p, 0, 'your points')}
+      <div class="acct-notes">
+        <div class="note tr"><div class="big" data-count="${S.user.bottles}">0</div><p class="small">bottles since your last print</p></div>
+        <div class="note ${can ? 'green' : 'mint'} tl"><p class="h3">${can ? 'You can print now!' : `${fmt(PRINT_COST - p)} pts to go`}</p><p class="small">One print costs ${fmt(PRINT_COST)} points.</p></div>
+      </div>
+    </div>
+    <p class="eyebrow section-label">You could print</p>
+    <div class="minis">${Object.values(ITEMS).map((it, i) => `<div class="note mini ${['tl', 't0', 'tr'][i]}">${it.art}<b>${it.name}</b></div>`).join('')}</div>
     <div class="btns">
       <button class="btn ${can ? 'green' : ''}" data-act="pickFromHello" ${can ? '' : 'disabled'}><span class="col">Print with my points<small>${can ? `Uses ${fmt(PRINT_COST)} of your ${fmt(p)} points` : `Needs ${fmt(PRINT_COST)} points`}</small></span></button>
       <button class="btn ${can ? 'paper' : 'green'}" data-go="prep">${ICON.drop}Drop bottles</button>
@@ -247,7 +319,8 @@ V.insert = () => ({
   foot: true, html: `
   <p class="eyebrow">Step 2 · Drop it in</p>
   <h2 class="h2">The slot is open. Neck first, please.</h2>
-  <div class="insert-art">${bottleSVG({ cap: false, label: false })}<div class="mouth"></div>
+  <ul class="remind" aria-label="Quick check"><li>${ICON.tick('#2F6844')}Empty</li><li>${ICON.tick('#2F6844')}Cap off</li><li>${ICON.tick('#2F6844')}Label off</li></ul>
+  <div class="insert-art">${S.session.bottles ? `<div class="note green so-far tr"><div class="big">${fmt(S.session.grams)}</div><p class="small">pts so far · ${plural(S.session.bottles, 'bottle')}</p></div>` : ''}${bottleSVG({ cap: false, label: false })}<div class="mouth"></div>
     <p class="small" style="margin-top:14px">One bottle at a time. The flap closes by itself.</p>
     <div class="demo-hint">Demo: pick a bottle under <b>Drop a bottle</b> in the demo panel.</div>
   </div>
@@ -294,8 +367,12 @@ V.rejected = () => {
   const b = S.last, R = REJECT[b.fail], why = typeof R.why === 'function' ? R.why(b.g) : R.why;
   return {
     foot: true, html: `
-    <p class="eyebrow" style="color:var(--brick)">Step 3 · Not this time</p>
+    <p class="eyebrow bad">Step 3 · Not this time</p>
     <h2 class="h2">${R.title}</h2>
+    <ul class="remind" aria-label="What the camera found">${['PET bottle', 'Cap off', 'Label off', 'Empty'].map((n, i) => {
+      const at = { cup: 0, cap: 1, label: 2, wet: 3 }[b.fail];
+      return `<li class="${i === at ? 'bad' : i > at ? 'skip' : ''}">${i < at ? ICON.tick('#2F6844') : i === at ? ICON.cross : ICON.dot}${n}</li>`;
+    }).join('')}</ul>
     <div class="note torn nope tl"><div class="row">${artFor(b)}<p class="lead" style="margin:0">${why}</p></div></div>
     <p class="small" style="margin-top:18px">The slot has handed your ${b.fail === 'cup' ? 'cup' : 'bottle'} back. You have not lost any points.</p>
     <div class="note mustard torn tip tr"><b>Good to know:</b> you don't need to wash your bottle. The kiosk rinses every one before it is cut.</div>
@@ -308,15 +385,20 @@ V.accepted = () => {
   return {
     foot: true, html: `
     <p class="eyebrow">Step 4 · Points</p>
-    <h2 class="h2">Nice one! Bottle accepted.</h2>
-    <div class="note green torn win tr"><span class="tape y"></span><div class="big">+${fmt(b.g)}</div><p class="h3" style="color:var(--cream)">points</p><p class="small">${fmt(b.g)} g of PET · 1 point per gram</p></div>
+    <h2 class="h2">Bottle accepted!</h2>
+    <div class="acc">
+      <div class="note green torn win tl" id="winNote"><span class="tape"></span><div class="big" data-count="${b.g}" data-prefix="+" data-delay="150" data-ms="700">+0</div><p class="h3">points</p><p class="small">${fmt(b.g)} g of PET · 1 pt per gram</p></div>
+      ${ring(points(), points() - b.g, S.user ? null : 'pts to claim')}
+    </div>
+    <div class="note torn minitrack tr"><p class="eyebrow">Your bottle right now</p><ol id="track">${trackHTML()}</ol></div>
     <div class="tally">
       <div><b>${fmt(S.session.bottles)}</b><span>Bottles</span></div>
       <div><b>${fmt(S.session.grams)} g</b><span>This visit</span></div>
       <div><b>${fmt(points())}</b><span>${S.user ? 'Your points' : 'To claim'}</span></div>
     </div>
-    <p class="small" style="margin-top:14px;text-align:center">Your bottle is off to be rinsed.${S.user ? '' : ' You get a QR to claim your points when you finish.'}</p>
-    <div class="btns"><button class="btn" data-go="insert">${ICON.drop}Drop another bottle</button><button class="btn green slim" data-go="summary">I'm done</button></div>`
+    ${S.user ? '' : '<p class="small" style="margin-top:10px;text-align:center">You get a QR to claim your points when you finish.</p>'}
+    <div class="btns"><button class="btn" data-go="insert">${ICON.drop}Drop another bottle</button><button class="btn green slim" data-go="summary">I'm done</button></div>`,
+    after() { paintMachine(); later(() => confetti($('#winNote')), 200); }
   };
 };
 
@@ -326,18 +408,21 @@ function trackHTML() {
 
 V.summary = () => {
   const p = points(), g = S.session.grams;
-  const goal = S.user ? `
-    <div class="goal"><div class="row"><span>Next print</span><b>${p >= PRINT_COST ? 'You can print now!' : `${fmt(PRINT_COST - p)} points to go`}</b></div>
-    <div class="bar"><b style="width:${Math.min(100, p / PRINT_COST * 100)}%"></b></div></div>` : `
+  const goal = S.user ? (p >= PRINT_COST ? '' : `
+    <div class="goal"><div class="row"><span>Next print</span><b>${fmt(PRINT_COST - p)} points to go</b></div>
+    <div class="bar"><b style="width:${Math.min(100, p / PRINT_COST * 100)}%"></b></div></div>`) : `
     <div class="note torn claim tr"><div class="qr" id="claimQR"></div><div><h3 class="h3">Scan to keep your ${fmt(g)} points</h3><p class="small" style="margin-top:6px">Use your phone camera. This code is only for this visit and works once.</p></div></div>`;
   return {
     foot: true, html: `
     <p class="eyebrow">All done · thank you</p>
     <h2 class="h2">${plural(S.session.bottles, 'bottle')}, ${fmt(g)} g of PET</h2>
-    <div class="sum-top">
+    ${S.user ? `<div class="acc">
+      <div class="note green torn win tl"><span class="tape"></span><div class="big" data-count="${g}" data-prefix="+" data-delay="150">+0</div><p class="h3">points</p><p class="small">this visit</p></div>
+      ${ring(p, p - g)}
+    </div>` : `<div class="sum-top">
       <div class="note green torn tl"><div class="big">+${fmt(g)}</div><p class="small">points this visit</p></div>
-      <div class="note torn tr"><div class="big">${fmt(p)}</div><p class="small">${S.user ? 'points in your account' : 'points waiting for you'}</p></div>
-    </div>
+      <div class="note torn tr"><div class="big">${fmt(p)}</div><p class="small">points waiting for you</p></div>
+    </div>`}
     <div class="note torn track t0"><p class="eyebrow" style="margin:0">What your bottles are doing now</p><ol id="track">${trackHTML()}</ol>
       <div class="foot"><span>Inside the locked chamber</span><span id="spooled"></span></div></div>
     ${goal}
@@ -395,16 +480,20 @@ V.printed = () => {
     foot: true, html: `
     <p class="eyebrow">Ready</p>
     <h2 class="h2">Done! Open the pickup door below.</h2>
-    <div class="note green torn win tl"><span class="tape y"></span><div class="item-disc">${it.art}</div><p class="h3" style="color:var(--cream);margin-top:12px">${it.name}</p><p class="small">Made from ${plural(M.print.bottles, 'bottle')} of yours</p></div>
+    <div class="note green torn win done tl" id="winNote"><span class="tape"></span><div class="item-disc pop">${it.art}</div><p class="h3" style="margin-top:12px">${it.name}</p><p class="small">Made from ${plural(M.print.bottles, 'bottle')} of yours</p></div>
     <div class="note torn tag-preview tr"><div class="qr" id="tagQR"></div><div><p class="eyebrow" style="margin:0">On the tag</p><p class="lead" style="margin-top:4px">Scan it any time to see how many of your bottles went into it.</p></div></div>
+    <div class="tally two"><div><b>${fmt(M.print.bottles)}</b><span>Bottles in it</span></div><div><b>${S.user ? fmt(points()) : '–'}</b><span>Points left</span></div></div>
     <div class="btns"><button class="btn" data-act="collect">I've got it</button></div>`,
-    after() { makeQR($('#tagQR'), `PlastiCraft print tag: ${it.name}, made from ${M.print.bottles} bottles (demo)`); }
+    after() {
+      makeQR($('#tagQR'), `PlastiCraft print tag: ${it.name}, made from ${M.print.bottles} bottles (demo)`);
+      later(() => confetti($('#winNote'), 34), 250);
+    }
   };
 };
 
 V.bye = () => ({
   foot: false, html: `
-  <div class="bye">${bottleSVG({ cap: false, label: false })}<h2 class="h1">Thank you!</h2><p class="lead">See you next bottle.</p><p class="small">Back to the start in <b id="byeN">8</b> s</p></div>
+  <div class="bye">${FISH('f2')}${FISH()}${bottleSVG({ cap: false, label: false })}<h2 class="h1">Thank you!</h2><p class="lead">See you next bottle.</p><p class="small">Back to the start in <b id="byeN">8</b> s</p></div>
   <div class="btns"><button class="btn paper slim" data-act="restart">Back to start now</button></div>`,
   after() {
     let n = 8;
@@ -427,6 +516,7 @@ function go(v) {
   drawHardware();
   drawDemo();
   if (out.after) out.after();
+  countUp(view);
 }
 
 function drawFoot(show) {
@@ -441,11 +531,14 @@ function drawFoot(show) {
   foot.innerHTML = `<button class="chip" data-act="help">? Help</button>${steps}${end}`;
 }
 
+let shownPts = null;
 function drawStatus() {
   const who = $('#who');
-  if (['attract', 'bye', 'how', 'pair'].includes(S.view)) who.innerHTML = '<span class="pill">Open</span>PET bottles only';
-  else if (S.user) who.innerHTML = `<span class="pill">${S.user.id}</span><b>${fmt(points())} pts</b>`;
-  else who.innerHTML = `<span class="pill guest">Guest</span>${S.session.grams ? `<b>${fmt(S.session.grams)} pts to claim</b>` : ''}`;
+  if (['attract', 'bye', 'how', 'pair'].includes(S.view)) { who.innerHTML = '<span class="pill">Open</span>PET bottles only'; shownPts = null; return; }
+  const p = points(), bump = shownPts !== null && p !== shownPts ? ' class="bump"' : '';
+  if (S.user) who.innerHTML = `<span class="pill">${S.user.id}</span><b${bump}>${fmt(p)} pts</b>`;
+  else who.innerHTML = `<span class="pill guest">Guest</span>${S.session.grams ? `<b${bump}>${fmt(p)} pts to claim</b>` : ''}`;
+  shownPts = p;
 }
 
 function drawHardware() {
@@ -454,13 +547,33 @@ function drawHardware() {
   if (S.view !== 'pair') $('#reader').dataset.s = '';
 }
 
+const NEXT = {
+  attract: 'Tap <b>Use my points QR</b> to sign in with the sample account, or <b>Start as guest</b>.',
+  how: 'Tap <b>Got it, let\'s start</b> on the kiosk.',
+  pair: 'Tap <b>Show my points QR</b> below, or wait 5 seconds.',
+  hello: 'The sample account has enough points. Print now, or drop bottles first.',
+  prep: 'Tap <b>Done, open the slot</b> on the kiosk.',
+  insert: 'Pick a bottle below. Green ones pass, red ones get handed back. You can also tap the glowing slot.',
+  checking: 'Watch the camera and the scale check the bottle.',
+  accepted: 'Drop another bottle, or tap <b>I\'m done</b>.',
+  rejected: 'Tap the button to try again, then pick a clean bottle.',
+  summary: () => S.user ? 'Tap <b>Get a print</b> to spend 1,000 points, or <b>Finish</b>.' : 'Guests scan the QR to keep their points. Tap <b>Finish</b> when done.',
+  pick: 'Pick an item, then tap <b>Print it</b>.',
+  printing: 'Printing runs at demo speed (16 s). Watch the pickup door on the kiosk.',
+  printed: 'Tap <b>I\'ve got it</b>, or the glowing pickup door.',
+  bye: 'Back to the start in a few seconds.'
+};
 function drawDemo() {
-  const open = S.view === 'insert';
+  const open = S.view === 'insert', pair = S.view === 'pair';
   document.querySelectorAll('[data-drop]').forEach(b => { b.disabled = !open; });
   const st = $('#slotState');
   st.textContent = open ? 'Slot open' : 'Slot closed';
   st.classList.toggle('on', open);
-  $('#phoneBtn').disabled = S.view !== 'pair';
+  $('#phoneBtn').disabled = !pair;
+  document.querySelector('[data-grp=drop]').classList.toggle('live', open);
+  document.querySelector('[data-grp=phone]').classList.toggle('live', pair);
+  const n = NEXT[S.view];
+  $('#demoNext').innerHTML = `<b>Next</b><span>${typeof n === 'function' ? n() : n || ''}</span>`;
 }
 
 /* ------------------------------------------------------- machine ticker */
@@ -486,7 +599,8 @@ function paintMachine() {
       li.classList.toggle('on', n > 0);
       li.querySelector('[data-n]').textContent = n ? plural(n, 'bottle') : '–';
     });
-    $('#spooled').textContent = `${plural(M.made, 'bottle')} spooled so far`;
+    const sp = $('#spooled');
+    if (sp) sp.textContent = `${plural(M.made, 'bottle')} spooled so far`;
   }
   if (S.view === 'printing' && M.print) {
     const pct = Math.floor(M.print.pct);
@@ -671,7 +785,7 @@ const wrap = $('#deviceWrap'), device = $('#device');
 function fit() {
   const W = device.offsetWidth, H = device.offsetHeight;
   const wide = innerWidth > 960;
-  const availW = wide ? innerWidth - 340 - 40 - 48 : innerWidth - 20;
+  const availW = wide ? innerWidth - 360 - 40 - 48 : innerWidth - 20;
   const availH = wide ? innerHeight - 40 : Infinity;
   const s = Math.max(.3, Math.min(availW / W, availH / H, 1));
   device.style.transform = `scale(${s})`;

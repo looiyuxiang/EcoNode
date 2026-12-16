@@ -11,13 +11,18 @@
 <link rel="stylesheet" href="css/kiosk.css">
 </head>
 <body>
+<div class="sea" aria-hidden="true">
+  <img class="f1" src="assets/img/fish-clear.webp" alt="">
+  <img class="f2" src="assets/img/fish-bag.webp" alt="">
+  <img class="f3" src="assets/img/fish-crushed.webp" alt="">
+</div>
 <div class="desk">
 
   <!-- The kiosk itself -->
   <div class="device-wrap" id="deviceWrap">
     <div class="device" id="device" role="region" aria-label="PlastiCraft kiosk">
       <div class="cab-top">
-        <span class="brand">Plasti<span>Craft</span></span>
+        <span class="brand"><span class="tape"></span>Plasti<span>Craft</span></span>
         <span class="plate">Kiosk 01</span>
       </div>
 
@@ -63,36 +68,46 @@
       <span class="tape y"></span>
       <h1>Plasti<span>Craft</span> kiosk</h1>
       <p>Touchscreen prototype by Team EcoNode, UTM. One automated kiosk: bottle in, filament out, a print you can hold.</p>
+      <img class="fishy" src="assets/img/fish-clear.webp" alt="">
     </div>
 
     <div class="demo torn" id="demo">
       <span class="tape"></span>
-      <h2>Demo controls</h2>
-      <p class="why">These stand in for the camera, the scale and your phone. Tap the kiosk screen like a real user.</p>
+      <div class="dhead"><h2>Demo remote</h2><button class="dreset" data-demo="reset">&#8634; Reset</button></div>
+      <p class="why">Stands in for the camera, the scale and your phone. Tap the kiosk screen like a real user.</p>
+      <div class="next" id="demoNext"></div>
 
-      <h3>Drop a bottle <small id="slotState">Slot closed</small></h3>
-      <div class="grid" id="bottleBtns">
-        <button class="dbtn good" data-drop="small">Clean 500 ml<small>about 18 g</small></button>
-        <button class="dbtn good" data-drop="big">Clean 1.5 L<small>about 32 g</small></button>
-        <button class="dbtn bad" data-drop="cap">Cap still on<small>gets returned</small></button>
-        <button class="dbtn bad" data-drop="label">Label still on<small>gets returned</small></button>
-        <button class="dbtn bad" data-drop="wet">Drink left inside<small>too heavy</small></button>
-        <button class="dbtn bad" data-drop="cup">Takeaway cup<small>not PET</small></button>
-      </div>
+      <section class="grp" data-grp="drop">
+        <h3>Drop a bottle <small id="slotState">Slot closed</small></h3>
+        <div class="grid">
+          <button class="dbtn good" data-drop="small"><i class="ic">&#10003;</i><span>Clean 500 ml<small>about 18 g</small></span></button>
+          <button class="dbtn good" data-drop="big"><i class="ic">&#10003;</i><span>Clean 1.5 L<small>about 32 g</small></span></button>
+          <button class="dbtn bad" data-drop="cap"><i class="ic">&#10005;</i><span>Cap still on<small>handed back</small></span></button>
+          <button class="dbtn bad" data-drop="label"><i class="ic">&#10005;</i><span>Label still on<small>handed back</small></span></button>
+          <button class="dbtn bad" data-drop="wet"><i class="ic">&#10005;</i><span>Drink inside<small>too heavy</small></span></button>
+          <button class="dbtn bad" data-drop="cup"><i class="ic">&#10005;</i><span>Takeaway cup<small>not PET</small></span></button>
+        </div>
+      </section>
 
-      <h3>Phone</h3>
-      <div class="grid">
-        <button class="dbtn wide" id="phoneBtn" data-demo="phone">Show my points QR at the reader<small>works on the "Use my points QR" screen</small></button>
-      </div>
+      <section class="grp" data-grp="phone">
+        <h3>Phone</h3>
+        <div class="grid">
+          <button class="dbtn wide" id="phoneBtn" data-demo="phone"><span>Show my points QR at the reader<small>sample account A23EC0xxx, 1,240 pts</small></span></button>
+        </div>
+      </section>
 
-      <h3>Presenting</h3>
-      <div class="grid">
-        <button class="dbtn" data-demo="idle">Show "Still there?"<small>idle timeout screen</small></button>
-        <button class="dbtn" data-demo="reset">Reset demo<small>back to the start</small></button>
-      </div>
-      <label class="tog"><input type="checkbox" id="idleTog"> Auto idle timeout after 60 s</label>
+      <section class="grp">
+        <h3>Presenting</h3>
+        <div class="grid">
+          <button class="dbtn wide" data-demo="idle"><span>Show "Still there?"<small>the idle timeout screen</small></span></button>
+        </div>
+        <label class="tog"><input type="checkbox" id="idleTog"> Auto idle timeout after 60 s</label>
+      </section>
 
-      <p class="fine">Bottle weights here are typical values for the demo only. On the real kiosk the load cell weighs every bottle, and points are 1 per gram. Machine steps and printing run at demo speed, not real speed. The member account is sample data.</p>
+      <details>
+        <summary>About the demo data</summary>
+        <p>Bottle weights here are typical values for the demo only. On the real kiosk the load cell weighs every bottle, and points are 1 per gram. Machine steps and printing run at demo speed, not real speed. The member account is sample data.</p>
+      </details>
     </div>
   </div>
 </div>
