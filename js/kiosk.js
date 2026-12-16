@@ -20,7 +20,7 @@ const PRINT_COST = 1000;
 const PRINT_SECONDS = 16;           // demo speed only
 const IDLE_MS = 60000;
 const IDLE_COUNT = 10;
-const SAMPLE_USER = { id: 'A23EC0xxx', balance: 985, bottles: 54 }; // sample data
+const SAMPLE_USER = { id: 'A23EC0xxx', balance: 1240, bottles: 68 }; // sample data
 
 const BOTTLES = {
   small: { name: 'clean 500 ml bottle', g: 18 },
@@ -45,6 +45,7 @@ const fresh = () => ({
   session: { bottles: 0, grams: 0 },
   last: null,                         // last bottle dropped
   item: 'keychain',
+  pickFrom: 'summary',
   claimCode: null
 });
 let S = fresh();
@@ -177,7 +178,7 @@ V.attract = () => ({
     <div class="note green torn n2 tl"><div class="big" style="font-size:56px;white-space:nowrap">1,000 pts</div><p class="small">unlocks a 3D print made from your own bottles.</p></div>
   </div>
   <div class="btns">
-    <button class="btn" data-go="pair">${ICON.qr}<span class="col">Use my points QR<small>Points go straight to your account</small></span></button>
+    <button class="btn" data-go="pair">${ICON.qr}<span class="col">Use my points QR<small>Save points, or print with them</small></span></button>
     <button class="btn paper slim" data-act="guest">Start as guest</button>
   </div>
   <button class="link" data-go="how">How does it work?</button>`
@@ -213,6 +214,22 @@ V.pair = () => ({
     later(paired, 5000);                       // demo: pretend the reader finds it
   }
 });
+
+V.hello = () => {
+  const p = points(), can = p >= PRINT_COST;
+  return {
+    foot: true, html: `
+    <p class="eyebrow">Signed in · ${S.user.id}</p>
+    <h2 class="h2">Hi! What would you like to do?</h2>
+    <div class="note green torn win tr" style="margin-top:22px"><span class="tape y"></span><div class="big" style="font-size:110px">${fmt(p)}</div><p class="h3" style="color:var(--cream)">points</p><p class="small">from ${plural(S.user.bottles, 'bottle')} since your last print</p></div>
+    <div class="goal"><div class="row"><span>Next print</span><b>${can ? 'You have enough to print!' : `${fmt(PRINT_COST - p)} points to go`}</b></div>
+    <div class="bar"><b style="width:${Math.min(100, p / PRINT_COST * 100)}%"></b></div></div>
+    <div class="btns">
+      <button class="btn ${can ? 'green' : ''}" data-act="pickFromHello" ${can ? '' : 'disabled'}><span class="col">Print with my points<small>${can ? `Uses ${fmt(PRINT_COST)} of your ${fmt(p)} points` : `Needs ${fmt(PRINT_COST)} points`}</small></span></button>
+      <button class="btn ${can ? 'paper' : 'green'}" data-go="prep">${ICON.drop}Drop bottles</button>
+    </div>`
+  };
+};
 
 V.prep = () => ({
   foot: true, html: `
@@ -326,7 +343,7 @@ V.summary = () => {
     ${goal}
     <div class="btns">
       <button class="btn paper slim" data-go="insert">${ICON.drop}Add more bottles</button>
-      <div class="btns two" style="margin:0;padding:0">${S.user ? `<button class="btn green" data-go="pick" ${p < PRINT_COST ? 'disabled' : ''}>Get a print</button>` : ''}<button class="btn ${S.user ? 'paper' : 'green'}" data-act="finish" ${S.user ? '' : 'style="grid-column:1/-1"'}>Finish</button></div>
+      <div class="btns two" style="margin:0;padding:0">${S.user ? `<button class="btn green" data-act="pickFromSummary" ${p < PRINT_COST ? 'disabled' : ''}>Get a print</button>` : ''}<button class="btn ${S.user ? 'paper' : 'green'}" data-act="finish" ${S.user ? '' : 'style="grid-column:1/-1"'}>Finish</button></div>
     </div>`,
     after() {
       if (!S.user) {
@@ -350,7 +367,7 @@ V.pick = () => {
         <div class="art">${it.art}</div><div><h3 class="h3">${it.name}</h3><p class="small">${it.note}</p></div><span class="tick">${ICON.tick('#FBF7EE')}</span>
       </button>`).join('')}</div>
     <div class="cost"><span>Your points: <b>${fmt(p)}</b></span><span>After this print: <b>${fmt(p - PRINT_COST)}</b></span></div>
-    <div class="btns two"><button class="btn paper" data-go="summary">Back</button><button class="btn green" data-act="print">Print it</button></div>`
+    <div class="btns two"><button class="btn paper" data-go="${S.pickFrom}">Back</button><button class="btn green" data-act="print">Print it</button></div>`
   };
 };
 
@@ -500,7 +517,7 @@ function paired() {
   if (S.view !== 'pair') return;
   S.user = { ...SAMPLE_USER };
   $('#reader').dataset.s = '';
-  go('prep');
+  go('hello');
 }
 
 function drop(key) {
@@ -607,6 +624,8 @@ const ACT = {
   help: showHelp,
   close: closeOverlay,
   print: startPrint,
+  pickFromHello() { S.pickFrom = 'hello'; go('pick'); },
+  pickFromSummary() { S.pickFrom = 'summary'; go('pick'); },
   collect
 };
 

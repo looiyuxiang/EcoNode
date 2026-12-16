@@ -41,6 +41,7 @@ Fonts and the QR code library load from the web. Offline, the page still works: 
 | :- | :--- | :--- |
 | 0 | Welcome | Picks **Use my points QR** or **Start as guest**. "How does it work?" shows the six steps. |
 | 0b | Points QR | Holds their phone QR under the reader. |
+| 0c | Your account | Signed-in users see their points and choose **Print with my points** (if they have 1,000) or **Drop bottles**. No bottle is needed to print. |
 | 1 | Get it ready | Empties the bottle, takes the cap and label off. |
 | 2 | Drop it in | The slot opens. Bottle goes in neck first. |
 | 3 | Checking | Camera and scale check: PET, cap off, label off, empty. Ticks appear one by one. |
@@ -66,7 +67,7 @@ The panel beside the kiosk stands in for hardware you cannot click in a browser:
 Honest data notes:
 
 - Bottle weights in the demo panel (about 18 g and 32 g) are typical values, not our measurements. On the real kiosk the load cell weighs each bottle.
-- The member account `A23EC0xxx` with 985 points is sample data, set so one bottle unlocks a print during a pitch.
+- The member account `A23EC0xxx` with 1,240 points is sample data, so you can show printing straight after login.
 - Machine steps and printing run at demo speed, not real speed. No timings or test results are shown.
 
 ## Design
