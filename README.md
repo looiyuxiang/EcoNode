@@ -1,81 +1,98 @@
-# EcoNode — PlastiCraft Kiosk
+# EcoNode: PlastiCraft Kiosk
 
-> **Turn Trash into 3D Merch & Rewards**  
-> *UTM Global Sustainability Challenge (GSC) 2026*  
-> Developed by **Team EcoNode**, Universiti Teknologi Malaysia (UTM)
-
----
-
-## 📌 Overview
-
-**PlastiCraft Kiosk** is an interactive, gamified circular economy touchscreen kiosk designed for smart campus environments. It bridges waste segregation with tangible incentives by empowering students and campus staff to convert recyclable PET bottles and Used Cooking Oil (UCO) into points, campus sponsor perks, and on-demand 3D-printed merchandise.
+> **Drop a bottle. Get points. Hold something made from it.**
+> Touchscreen prototype by **Team EcoNode**, Universiti Teknologi Malaysia (UTM)
 
 ---
 
-## 🌟 Key Features & Prototype Flows
+## What this is
 
-### 1. 📱 Attract & UTM Smart App QR Pairing
-- Portrait kiosk interface (`max-w-md`) with simulated solar, IoT connectivity, and battery status.
-- Realistic smartphone pairing flow: scan via **UTM Smart App** with animated pairing detection, or bypass using one-click instant demo login.
+PlastiCraft is one automated kiosk for PET drink bottles. You take the cap and label off and drop the bottle in. The kiosk checks it, weighs it, rinses it, cuts it into one long strip, and heat-pulls the strip through a nozzle at about 240 °C to make 3D-printer filament. You get **1 point per gram**. At **1,000 points** the kiosk prints you an item, with a QR tag that shows how many of your bottles went into it.
 
-### 2. 🤖 AI Bottle Cleanliness Scanner & Multi-Bottle Logger
-- Simulated computer vision cleanliness check rejecting contaminated or liquid-filled bottles.
-- Multi-bottle streak counter with real-time gram weight tracking (`+15g` & `+150 PTS` per clean bottle) and animated radial progress gauge.
-- Generates a claim QR code or allows direct balance claiming into the user's account.
+This repo holds the **touchscreen UI/UX prototype**: a clickable model of the kiosk screen and the hardware around it (bottle slot, phone QR reader, print pickup door).
 
-### 3. 📊 Gamified Eco-Account Dashboard
-- **Dual Progression System:** Live tracking of XP level-ups (*Circular Guardian*) alongside the `1,000g` 3D Print Milestone.
-- **Purpose-Driven Impact Routing:** Direct recycled PET streams toward:
-  - *Apparel* (Recycled Polyester)
-  - *Home Goods*
-  - *UCO / SAF Biofuel* (Sustainable Aviation Fuel)
-- **Action Hub:** Quick access to 3D print ordering, partner vouchers, UCO valve logging, and bottle drop.
+## Run it
 
-### 4. 🛢️ Used Cooking Oil (UCO) Intake Valve
-- Animated intake valve simulation logging `+500ml` oil deposits (+200 PTS).
-- Displays direct environmental metrics: **~1.1 kg CO₂e saved** per deposit by routing feedstock to Sustainable Aviation Fuel (SAF) production.
+No install and no build step.
 
-### 5. 🖨️ Asynchronous 3D Print Customizer & Live Queue Drawer
-- Redeem pre-built designs (*UTM Keychain*, *Phone Stand*, *Cable Organizer*) or custom `.STL` / engravings for `1,000 PTS`.
-- Asynchronous pickup notification via UTM Smart App with designated collection at **Arked Meranti Kiosk #01**.
-- Interactive, slide-up **Active Print Queue Drawer** monitoring real-time job progress percentages and estimated completion times.
-
-### 6. 🎟️ Purpose-Driven Sponsor Vouchers
-- Redeem earned eco-points for partner rewards:
-  - **15% Off Recycled Polyester Sportswear** (*EcoThreads MY*)
-  - **Free Green Shuttle Ride** (*UTM Campus Transit*)
-  - **RM5 Eco-Café Voucher** (*Arked Meranti Café*)
-- Generates dynamic redemption barcodes with anti-double-spend status.
-
----
-
-## 🚀 Quick Start / Running the Prototype
-
-The interactive prototype is completely self-contained in a single lightweight file with zero build steps or local dependencies.
-
-1. Clone or download the repository:
+1. Clone or download the repo:
    ```bash
    git clone https://github.com/looiyuxiang/EcoNode.git
    cd EcoNode
    ```
-2. Open [`index.html`](./index.html) in any modern desktop or mobile web browser:
-   - Double-click `index.html`, or
-   - Run a local server:
-     ```bash
-     python -m http.server 8000
-     # Open http://localhost:8000 in your browser
-     ```
+2. Open `index.html` in a browser, or run a small local server:
+   ```bash
+   python -m http.server 8000
+   # then open http://localhost:8000
+   ```
 
-> **Pitch Tip:** Use the red **`⟳ Reset Demo`** button in the top-right corner of the kiosk frame at any time during live presentations to reset all balances, queues, and states back to the baseline.
+Fonts and the QR code library load from the web. Offline, the page still works: it falls back to system fonts and a drawn stand-in for the QR.
 
----
+## The screens
 
-## 🛠️ Tech Stack
+<p>
+<img src="docs/screens/01-welcome.png" width="200" alt="Welcome screen">
+<img src="docs/screens/02-get-ready.png" width="200" alt="Get it ready screen">
+<img src="docs/screens/04-summary.png" width="200" alt="Summary screen">
+<img src="docs/screens/05-printing.png" width="200" alt="Printing screen">
+</p>
 
-- **Markup & Layout:** HTML5, Semantic Elements
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/) (via CDN)
-- **Logics & State:** Vanilla JavaScript (ES6+), persistent history stack, dynamic SVG charts & barcode generators
-- **Assets:** 100% inline SVG icons (zero external image dependencies or broken asset paths)
+| # | Screen | What the user does |
+| :- | :--- | :--- |
+| 0 | Welcome | Picks **Use my points QR** or **Start as guest**. "How does it work?" shows the six steps. |
+| 0b | Points QR | Holds their phone QR under the reader. |
+| 1 | Get it ready | Empties the bottle, takes the cap and label off. |
+| 2 | Drop it in | The slot opens. Bottle goes in neck first. |
+| 3 | Checking | Camera and scale check: PET, cap off, label off, empty. Ticks appear one by one. |
+| 3b | Not this time | Friendly reason and what to do (cap on, label on, drink inside, not PET). The bottle is handed back. |
+| 4 | Points | `+grams` points. Drop another, or finish. |
+| 5 | Summary | Totals, a live view of what the bottles are doing (rinse, cut strip, heat-pull, spool), progress to the next print. Guests get a one-time QR to claim their points. |
+| 6 | Pick a print | Keychain, phone stand or cable clips for 1,000 points. |
+| 7 | Printing | Printer progress and a preview of the QR tag ("N of your bottles went into this"). |
+| 8 | Ready | The pickup door lights up. Tap it, or "I've got it". |
+| 9 | Thank you | Goes back to the start after 8 seconds. |
+
+Also built in: a **Help** sheet on every step, a step tracker (Ready, Drop, Check, Points), a **"Still there?"** idle timeout, and a status bar with the user's points, the machine state and the time in Malaysia.
+
+## Demo controls
+
+The panel beside the kiosk stands in for hardware you cannot click in a browser:
+
+- **Drop a bottle**: clean 500 ml, clean 1.5 L, cap still on, label still on, drink left inside, takeaway cup. These only work when the slot is open (screen 2). Tapping the open slot on the kiosk also drops a clean 500 ml bottle.
+- **Show my points QR at the reader**: signs in the sample account on the Points QR screen. It also signs in by itself after 5 seconds.
+- **Show "Still there?"** and an optional 60-second auto idle timeout.
+- **Reset demo**: clears everything, including the machine.
+
+Honest data notes:
+
+- Bottle weights in the demo panel (about 18 g and 32 g) are typical values, not our measurements. On the real kiosk the load cell weighs each bottle.
+- The member account `A23EC0xxx` with 985 points is sample data, set so one bottle unlocks a print during a pitch.
+- Machine steps and printing run at demo speed, not real speed. No timings or test results are shown.
+
+## Design
+
+The look follows the PlastiCraft pitch deck: cut paper on kraft, masking tape, slightly rotated notes and hand-lettered headings.
+
+| Token | Colour |
+| :--- | :--- |
+| Kraft | `#CFC2AB` |
+| Cream | `#F2EBDB` |
+| Green | `#2F6844` |
+| Mustard | `#E0AE2E` |
+| Ocean | `#0F3A46` |
+| Ink | `#2A2620` |
+
+Type: **Gochi Hand** for headings, **Nunito Sans** for text. Buttons are at least 60 px tall on the kiosk screen, with a thick ink border so they read as stickers you can press.
+
+## Files
+
+```
+index.html          the page: kiosk cabinet, screen and demo panel
+css/kiosk.css       all styles
+js/kiosk.js         screens, flow and the machine ticker (plain JavaScript)
+docs/screens/       screenshots of the prototype
+archive/index-v1.html   the first prototype, kept for reference
+```
 
 ---
 
