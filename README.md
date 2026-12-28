@@ -91,6 +91,8 @@ Type: **Gochi Hand** for headings, **Nunito Sans** for text. Buttons are at leas
 index.html          the page: kiosk cabinet, screen and demo panel
 css/kiosk.css       all styles
 js/kiosk.js         screens, flow and the machine ticker (plain JavaScript)
+js/hardware.js      links the page to the real ESP32 over USB (Web Serial, Chrome or Edge)
+hardware/S1-S5      ESP32 sketches, step by step: blink, scale, gate, heater, full kiosk
 assets/img/         torn paper, tape, collage and bottle-fish images from the deck
 docs/screens/       screenshots of the prototype
 archive/index-v1.html   the first prototype, kept for reference

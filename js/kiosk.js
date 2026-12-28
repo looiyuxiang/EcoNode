@@ -328,6 +328,13 @@ V.insert = () => ({
 });
 
 function checkRows(b) {
+  if (b.real) {                       // real scale: weight is measured, the camera checks are by hand in the demo build
+    return {
+      rows: [['Clear PET (#1) bottle', 'Checked by hand'], ['Cap off', 'Checked by hand'], ['Label off', 'Checked by hand'],
+             ['Empty', b.fail === 'wet' ? `${b.g} g, too heavy` : `${b.g} g`]],
+      failAt: b.fail === 'wet' ? 3 : -1
+    };
+  }
   const rows = [
     ['Clear PET (#1) bottle', b.fail === 'cup' ? 'No, PP cup' : 'Yes'],
     ['Cap off', b.fail === 'cap' ? 'Cap found' : 'Yes'],
@@ -387,7 +394,7 @@ V.accepted = () => {
     <p class="eyebrow">Step 4 · Points</p>
     <h2 class="h2">Bottle accepted!</h2>
     <div class="acc">
-      <div class="note green torn win tl" id="winNote"><span class="tape"></span><div class="big" data-count="${b.g}" data-prefix="+" data-delay="150" data-ms="700">+0</div><p class="h3">points</p><p class="small">${fmt(b.g)} g of PET · 1 pt per gram</p></div>
+      <div class="note green torn win tl" id="winNote"><span class="tape"></span><div class="big" data-count="${b.g}" data-prefix="+" data-delay="150" data-ms="700">+0</div><p class="h3">points</p><p class="small">${fmt(b.g)} g of PET</p></div>
       ${ring(points(), points() - b.g, S.user ? null : 'pts to claim')}
     </div>
     <div class="note torn minitrack tr"><p class="eyebrow">Your bottle right now</p><ol id="track">${trackHTML()}</ol></div>
@@ -517,6 +524,7 @@ function go(v) {
   drawDemo();
   if (out.after) out.after();
   countUp(view);
+  if (window.PlastiCraft && window.PlastiCraft.onView) window.PlastiCraft.onView(v);
 }
 
 function drawFoot(show) {
@@ -781,19 +789,91 @@ const clockFmt = new Intl.DateTimeFormat('en-MY', { hour: 'numeric', minute: '2-
 const tickClock = () => { $('#clock').textContent = clockFmt.format(new Date()); };
 tickClock(); setInterval(tickClock, 15000);
 
-const wrap = $('#deviceWrap'), device = $('#device');
-function fit() {
-  const W = device.offsetWidth, H = device.offsetHeight;
-  const wide = innerWidth > 960;
-  const availW = wide ? innerWidth - 360 - 40 - 48 : innerWidth - 20;
-  const availH = wide ? innerHeight - 40 : Infinity;
-  const s = Math.max(.3, Math.min(availW / W, availH / H, 1));
-  device.style.transform = `scale(${s})`;
-  wrap.style.width = W * s + 'px';
-  wrap.style.height = H * s + 'px';
+const wrap = $('#deviceWrap'), device = $('#device'), side = document.querySelector('.side');
+const HW_IDS = ['hwLive', 'hwDemo', 'hwHeat', 'hwOff', 'hwTare'];
+const LONG_NOTE = 'Heater stopped: too hot, or thermistor wires touching. Fix it, then press Demo heat to clear.';
+
+// Keep room in the "Real hardware" group for the controls that appear after
+// connecting, so nothing jumps or spills when the ESP32 connects.
+function reserveHardwareSpace() {
+  const hw = document.getElementById('hw');
+  if (!hw) return;
+  const grid = hw.querySelector('.grid'), more = document.getElementById('hwMore');
+  const hidden = HW_IDS.map(id => document.getElementById(id)).filter(el => el && el.hidden);
+  const oldText = more ? more.textContent : '';
+  const connect = document.getElementById('hwConnect'), connectShown = connect && !connect.hidden;
+  grid.style.minHeight = '';
+  side.classList.add('measuring');
+  hidden.forEach(el => { el.hidden = false; });
+  if (connectShown) connect.hidden = true;           // measure the connected layout
+  if (more && more.textContent.length < LONG_NOTE.length) more.textContent = LONG_NOTE;
+  const need = grid.offsetHeight;
+  hidden.forEach(el => { el.hidden = true; });
+  if (connectShown) connect.hidden = false;
+  if (more) more.textContent = oldText;
+  side.classList.remove('measuring');
+  grid.style.minHeight = need + 'px';
 }
-addEventListener('resize', fit);
+
+let fitting = false;
+function fit() {
+  if (fitting) return;
+  fitting = true;
+  try { fitNow(); } catch (e) { console.error('fit', e && e.message); }
+  if (typeof mo !== 'undefined') mo.takeRecords();   // ignore the changes fit() made itself
+  fitting = false;
+}
+function fitNow() {
+  const W = device.offsetWidth, H = device.offsetHeight;
+  const wide = innerWidth >= 900;
+  side.style.zoom = '';
+  if (wide) {
+    // kiosk: as tall as the window allows, and at most about half the width
+    const s = Math.max(.25, Math.min((innerHeight - 28) / H, (innerWidth * .5) / W, 1));
+    device.style.transform = `scale(${s})`;
+    wrap.style.width = W * s + 'px';
+    wrap.style.height = H * s + 'px';
+    reserveHardwareSpace();
+    // demo remote: zoom it down only if it still runs past the bottom
+    const room = innerHeight - 28;
+    let z = 1;
+    for (let i = 0; i < 4; i++) {
+      const h = side.getBoundingClientRect().height;
+      if (h <= room + 1) break;
+      z = Math.max(.6, z * room / h * .99);
+      side.style.zoom = z;
+    }
+  } else {
+    const s = Math.max(.3, Math.min((innerWidth - 20) / W, 1));
+    device.style.transform = `scale(${s})`;
+    wrap.style.width = W * s + 'px';
+    wrap.style.height = H * s + 'px';
+    reserveHardwareSpace();
+  }
+}
+addEventListener("resize", fit);
+// refit when the hardware panel is added or changes (connect, disconnect, long messages)
+let refit = 0;
+var mo = new MutationObserver(list => {
+  // live readings change several times a second; their space is already kept, so skip those
+  if (fitting || refit || list.every(m => m.target.closest && m.target.closest('#hwLive, #hwN'))) return;
+  refit = requestAnimationFrame(() => { refit = 0; fit(); });
+});
+mo.observe($('#demo'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+/* ------------------------------------------- real hardware (js/hardware.js) */
+window.PlastiCraft = {
+  onView: null,                       // hardware.js sets this to open/close the real slot
+  view: () => S.view,
+  toast,
+  realBottle(g, ok) {                 // a bottle weighed by the real load cell
+    if (S.view !== 'insert') return false;
+    S.last = { key: 'real', name: 'your bottle', g: Math.max(1, Math.round(g)), real: true, fail: ok ? undefined : 'wet' };
+    go('checking');
+    return true;
+  }
+};
 
 /* ---------------------------------------------------------------- start */
 tearAll(document.querySelector('.side'), 4242);

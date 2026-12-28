@@ -32,13 +32,19 @@ button{font:inherit;color:inherit}
 /* ---------- the sea behind everything: bottle fish drifting across the kraft ---------- */
 .sea{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .sea img{position:absolute;left:0;opacity:.5;filter:drop-shadow(0 6px 6px rgba(60,40,20,.18));animation:drift linear infinite}
-.sea .f1{top:12%;width:230px;animation-duration:70s}
-.sea .f2{top:58%;width:170px;animation-duration:95s;animation-delay:-40s;opacity:.4}
+/* every fish swims head first: the clear-bottle and bag fish face right, the crushed one faces left */
+.sea .f1{top:12%;width:230px;animation-name:driftR;animation-duration:70s}
+.sea .f2{top:58%;width:170px;animation-name:driftR;animation-duration:95s;animation-delay:-40s;opacity:.4}
 .sea .f3{top:84%;width:200px;animation-duration:82s;animation-delay:-62s;opacity:.38}
 @keyframes drift{
   from{transform:translateX(110vw) translateY(0) rotate(-2deg)}
   50%{transform:translateX(45vw) translateY(-18px) rotate(2deg)}
   to{transform:translateX(-260px) translateY(0) rotate(-2deg)}
+}
+@keyframes driftR{
+  from{transform:translateX(-260px) translateY(0) rotate(2deg)}
+  50%{transform:translateX(45vw) translateY(-18px) rotate(-2deg)}
+  to{transform:translateX(110vw) translateY(0) rotate(2deg)}
 }
 
 /* ---------- page layout ---------- */
@@ -48,13 +54,57 @@ button{font:inherit;color:inherit}
   display:flex;justify-content:center;align-items:flex-start;
   gap:40px;padding:20px 24px 28px;
 }
-.device-wrap{position:relative;flex:none}
+.device-wrap{position:sticky;top:20px;flex:none}   /* kiosk stays in view while you scroll the demo remote */
 .side{width:360px;flex:none;display:flex;flex-direction:column;gap:24px;padding-top:10px}
-@media (max-width:960px){
+@media (max-width:899px){
   .desk{flex-direction:column;align-items:center;gap:24px;padding:14px 10px 28px}
+  .device-wrap{position:relative;top:auto}
   .side{width:min(560px,100%);padding-top:0;position:static}
   .side .title-note{order:-1}
 }
+
+/* Laptop and desktop: everything on one screen, no scrolling.
+   The kiosk is scaled to the window height (js fit()); the demo remote fills the
+   rest of the width in columns, and is zoomed down only if it still does not fit. */
+@media (min-width:900px){
+  html,body{height:100%;overflow:hidden}
+  .desk{height:100vh;min-height:0;justify-content:center;align-items:flex-start;gap:22px;padding:14px 18px}
+  .device-wrap{position:relative;top:auto}
+  .side{width:auto;flex:1 1 auto;min-width:0;max-width:1060px;padding:0;gap:14px}
+  .title-note{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:12px 22px 11px;transform:rotate(-.5deg)}
+  .title-note h1{font-size:32px;margin:0}
+  .title-note p{flex:1;min-width:220px;font-size:13.5px;line-height:1.35}
+  .title-note .tape{width:80px;height:24px;top:-10px}
+  .title-note .fishy{width:96px;right:-18px;bottom:-26px}
+  .side{container-type:inline-size}
+  /* fixed columns, so the panel keeps the same shape before and after the kiosk connects */
+  .demo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto auto auto auto 1fr;column-gap:18px;align-items:start;padding:18px 20px 16px;transform:rotate(.3deg)}
+  .demo > .dhead,.demo > .why,.demo > .next{grid-column:1/-1}
+  .demo .why{margin:2px 0 8px}
+  .demo > #hw{grid-column:1;grid-row:4/span 3}
+  .demo > [data-grp=drop]{grid-column:2;grid-row:4}
+  .demo > [data-grp=phone]{grid-column:2;grid-row:5}
+  .demo > .grp:not([data-grp]):not(#hw){grid-column:3;grid-row:4}
+  .demo > details{grid-column:3;grid-row:5;margin-top:8px}
+  @container (max-width:720px){
+    .demo{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .demo > #hw{grid-row:4/span 4}
+    .demo > .grp:not([data-grp]):not(#hw){grid-column:2;grid-row:6}
+    .demo > details{grid-column:2;grid-row:7}
+  }
+}
+/* while the kiosk is not connected, keep the space its live controls will use */
+#hw:not(.live) .grid::after{
+  content:"Live scale and nozzle readings, the heater buttons and Zero the scale show up here once the kiosk is connected.";
+  order:1;flex:1 1 auto;min-height:44px;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:10px 14px;border:2px dashed rgba(42,38,32,.25);border-radius:10px;
+  font:600 12.5px/1.4 var(--sans);color:var(--muted);
+}
+#hw:not(.live) .grid{display:flex;flex-direction:column;gap:8px}
+#hw:not(.live) #hwLog{order:2}
+.measuring #hw .grid{display:grid}
+.measuring #hw .grid::after{display:none}
 
 /* ---------- torn paper ----------
    Cream, green and mint notes use the real torn-paper scans from the deck
@@ -101,27 +151,34 @@ button{font:inherit;color:inherit}
   background:var(--ocean);color:var(--cream);font:700 14px/1.35 var(--sans);
   box-shadow:inset 0 0 0 2px rgba(0,0,0,.15);
 }
-.next b{flex:none;font:900 11px/1.9 var(--sans);letter-spacing:1.5px;text-transform:uppercase;color:var(--ocean);background:var(--mustard);padding:0 7px;border-radius:6px;margin-top:1px}
-.next span{animation:in .3s ease-out both}
+.next > b{flex:none;font:900 11px/1.9 var(--sans);letter-spacing:1.5px;text-transform:uppercase;color:var(--ocean);background:var(--mustard);padding:0 7px;border-radius:6px;margin-top:1px}
+.next span{animation:in .3s ease-out both;min-width:0}
+.next span b{color:var(--mustard);font-weight:900}
 .grp{margin-top:12px;padding:8px 8px 10px;border-radius:12px;border:2px dashed transparent;transition:border-color .25s,background .25s}
 .grp.live{border-color:var(--mustard);background:rgba(224,174,46,.13)}
 .demo h3{font:800 12px var(--sans);letter-spacing:2px;text-transform:uppercase;color:var(--green);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
 .demo h3 small{font-size:11px;letter-spacing:1px;padding:2px 8px;border-radius:9px;background:var(--cream);color:var(--muted)}
 .demo h3 small.on{background:var(--mustard);color:var(--ink)}
-.demo .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.demo .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dbtn{
   appearance:none;cursor:pointer;text-align:left;
   display:flex;gap:8px;align-items:center;
   border:2px solid var(--ink);border-radius:10px 12px 9px 13px;
   background:var(--cream);padding:7px 9px;min-height:48px;
-  font:700 13.5px/1.2 var(--sans);box-shadow:2px 3px 0 var(--ink);white-space:nowrap;
+  font:700 13.5px/1.2 var(--sans);box-shadow:2px 3px 0 var(--ink);
+  min-width:0;max-width:100%;overflow-wrap:anywhere;
   transition:transform .08s,box-shadow .08s,opacity .2s;
 }
-.dbtn small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.dbtn > span{min-width:0;flex:1}
+.dbtn small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.3}
 .dbtn .ic{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:900 12px/1 var(--sans)}
 .dbtn.good{background:#E4EDDB}.dbtn.good .ic{background:var(--green);color:var(--cream)}
 .dbtn.bad{background:#F3DCCF}.dbtn.bad .ic{background:var(--brick);color:var(--cream)}
 .dbtn.wide{grid-column:1/-1}
+/* real-hardware group: live reading is a read-out, not a button; "Heater off" gets its own row */
+#hwLive{cursor:default;background:var(--paper);align-items:flex-start}
+#hwLive b{font-variant-numeric:tabular-nums}
+#hwOff{grid-column:1/-1}
 .dbtn:active{transform:translate(2px,3px);box-shadow:0 0 0 var(--ink)}
 .dbtn[disabled]{opacity:.38;cursor:not-allowed;box-shadow:none}
 .demo label.tog{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;margin-top:10px;cursor:pointer}
@@ -287,17 +344,18 @@ button{font:inherit;color:inherit}
 /* bottle fish swimming inside a screen */
 .fish{position:absolute;pointer-events:none;filter:drop-shadow(0 6px 5px rgba(42,38,32,.18))}
 .fish.swim{animation:swim 14s linear infinite}
+/* fish-clear faces right, so it swims left to right */
 @keyframes swim{
-  0%{transform:translateX(560px) translateY(0)}
-  25%{transform:translateX(300px) translateY(-10px) rotate(2deg)}
-  50%{transform:translateX(60px) translateY(4px) rotate(-1deg)}
-  75%{transform:translateX(-200px) translateY(-8px) rotate(2deg)}
-  100%{transform:translateX(-420px) translateY(0)}
+  0%{transform:translateX(-420px) translateY(0)}
+  25%{transform:translateX(-200px) translateY(-8px) rotate(-2deg)}
+  50%{transform:translateX(60px) translateY(4px) rotate(1deg)}
+  75%{transform:translateX(300px) translateY(-10px) rotate(-2deg)}
+  100%{transform:translateX(560px) translateY(0)}
 }
 
 /* attract */
 .attract{padding:28px 30px 20px}
-.attract .lead{max-width:440px}
+.attract .lead{max-width:440px;margin-top:18px}
 .attract .hero{position:relative;flex:1;margin:12px -8px 0;min-height:330px}
 .collage{position:absolute;left:4px;top:4px;bottom:16px;margin:0;aspect-ratio:560/889;transform:rotate(-3deg);filter:drop-shadow(0 10px 10px rgba(60,40,20,.28))}
 .collage img{display:block;width:100%;height:100%;object-fit:contain}
